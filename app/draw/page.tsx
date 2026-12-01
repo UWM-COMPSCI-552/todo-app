@@ -346,7 +346,7 @@ export default function Main() {
                 setID(openID);
             } else {
                 const mesg = await r.text();
-                errorMessage("Probem:" + mesg);
+                errorMessage("Problem:" + mesg);
             }
         } catch (error) {
             errorMessage(""+error);
