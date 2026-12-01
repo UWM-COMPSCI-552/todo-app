@@ -7,9 +7,10 @@ import { Rectangle } from '@/src/Rectangle';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, HStack, NativeSelect, Text, VStack } from '@chakra-ui/react';
+import { Button, CloseButton, Dialog, Field, HStack, Input, NativeSelect, Portal, Text, VStack } from '@chakra-ui/react';
 import { Provider } from '@/components/ui/provider';
 import { Toaster, toaster } from '@/src/components/ui/toaster';
+import { drawingFromJSON } from '@/src/Drawing';
 
 export interface Tool {
     down(p : Point) : void;
@@ -325,6 +326,33 @@ export default function Main() {
     }
 
     const [id, setID] = useState<string>('');
+
+    const [open, setOpen] = useState(false);
+    const [openID, setOpenID] = useState("");
+
+    function doLoad() {
+        setOpen(true);
+        setOpenID(id);
+    }
+    async function doLoadReally() {
+        console.log("Loading ", openID);
+        try {
+            const r = await fetch(`/api/draw/${openID}`);
+            if (r.ok) {
+                const result = await r.json() as unknown;
+                console.log('loaded', result);
+                const d = drawingFromJSON(result);
+                setDrawing(d);
+                setID(openID);
+            } else {
+                const mesg = await r.text();
+                errorMessage("Probem:" + mesg);
+            }
+        } catch (error) {
+            errorMessage(""+error);
+        }
+    }
+
     async function doSave() {
         console.log('saving');
         if (id === "") {
@@ -381,10 +409,42 @@ export default function Main() {
                     <NativeSelect.Indicator />
                 </NativeSelect.Root>
                 <input type="color" ref={colorRef}/>
+                <Button onClick={doLoad}>Load</Button>
                 <Button onClick={doSave}>Save</Button>
             </HStack>
             <canvas ref={canvasRef} width={width} height={height}></canvas>
         </VStack>
+        <Dialog.Root lazyMount open={open} onOpenChange={(x) => setOpen(x.open)}>
+            <Portal>
+                <Dialog.Positioner>
+                    <Dialog.Content>
+                        <Dialog.Header>
+                            <Dialog.Title>Load a Drawing</Dialog.Title>
+                        </Dialog.Header>
+                        <Dialog.Body>
+                            <Field.Root>
+                                <Field.Label>ID for existing drawing</Field.Label>
+                                <Input 
+                                    placeholder="random ID" 
+                                    value={openID}
+                                    onChange={(x) => setOpenID(x.target.value)}/>
+                            </Field.Root>
+                        </Dialog.Body>
+                        <Dialog.Footer>
+                            <Dialog.ActionTrigger asChild>
+                                <Button variant="outline">Cancel</Button>
+                            </Dialog.ActionTrigger>
+                            <Dialog.ActionTrigger asChild>
+                                <Button disabled={openID===""} onClick={doLoadReally}>Load</Button>
+                            </Dialog.ActionTrigger>
+                        </Dialog.Footer> 
+                        <Dialog.CloseTrigger asChild>
+                            <CloseButton size="sm" />
+                        </Dialog.CloseTrigger>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Portal>
+        </Dialog.Root>
         <Toaster/>
     </Provider>
     );
