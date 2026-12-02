@@ -100,6 +100,7 @@ export class Rectangle extends DefaultShape {
     }
 
     override fromJSON(props : object) {
+        super.fromJSON(props);
         if ("width" in props && typeof props.width === "number") {
             this.width = props.width;
         }

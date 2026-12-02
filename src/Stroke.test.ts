@@ -1,5 +1,6 @@
-import { Point } from './Point.js';
-import { Stroke } from './Stroke.js';
+import { Point } from './Point';
+import { Stroke } from './Stroke';
+import { ShapeFactory } from './Shape';
 
 describe('Stroke Tests', () => {
     const p11 = new Point(1,1);
@@ -59,4 +60,15 @@ describe('Stroke Tests', () => {
             expect(r4).toEqual({value: 1, done: true});
         });
     });
+
+    describe('JSON tests', () => {
+        const str = new Stroke("blue");
+        str.add(new Point(3,4));
+        str.add(new Point(5,7));
+        const json = JSON.parse(JSON.stringify(str)) as unknown;
+        const sh = ShapeFactory.fromJSON(json);
+        expect(sh).toBeInstanceOf(Stroke);
+        if (!(sh instanceof Stroke)) throw new Error("Impossible");
+        expect(sh.getColor()).toEqual("blue");
+    })
 });

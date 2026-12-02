@@ -1,5 +1,5 @@
 import { Point } from './Point';
-import { Delta, Rect, SELECT_RADIUS, Shape } from './Shape';
+import { Delta, Rect, SELECT_RADIUS, Shape, ShapeFactory } from './Shape';
 // import { writeFile } from 'node:fs/promises';
 
 /**
@@ -126,5 +126,17 @@ export class Stroke implements Shape {
         return false;
     }
 
-    fromJSON(props : object) {}
+    toJSON() : object {
+        return { class:"Stroke", "color": this.color, "points": this.pointsArray };
+    }
+
+    fromJSON(props : object) {
+        if ("color" in props && typeof props.color === "string") {
+            this.color = props.color;
+        }
+        if ("points" in props && Array.isArray(props.points)) {
+            this.pointsArray = props.points.map((x:unknown) => Point.fromJSON(x));
+        }
+    }
 }
+ShapeFactory.register({ className : "Stroke", create: () => new Stroke()})
