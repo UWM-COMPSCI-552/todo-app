@@ -29,7 +29,7 @@ abstract class DefaultShape extends AbstractShape {
     }
 
     public toJSON() : { class: string, center : object, stroke: string } {
-        return { class: this.constructor.name, center: this.center.toJSON, stroke: this.strokeColor };
+        return { class: this.constructor.name, center: this.center, stroke: this.strokeColor };
     }
 
     override fromJSON (props : object) {
@@ -100,6 +100,7 @@ export class Rectangle extends DefaultShape {
     }
 
     override fromJSON(props : object) {
+        //console.log('Reactangle.fromJON', props);
         super.fromJSON(props);
         if ("width" in props && typeof props.width === "number") {
             this.width = props.width;
