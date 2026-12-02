@@ -22,7 +22,8 @@
       "@/src/*": ["./src/*"],
 	    "@/components/*": ["./src/components/*"],
       "@/*": ["./*"]
-    }
+    },
+    "types": [ "node", "jest", "@testing-library/jest-dom" ]
   },
   "include": [
     "next-env.d.ts",
