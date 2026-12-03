@@ -309,13 +309,18 @@ export default function Main() {
         if (color === null) return;
         const changeColor = () => {
             setSettings({ ...settings, color:color.value });
+            for (const sh of selected) {
+                console.log('setting color',sh, color.value);
+                sh.setStroke(color.value);
+            }
+            setDirty((x)=>x+1);
         }
-        changeColor();
+        // changeColor();
         color.addEventListener('change', changeColor);
         return () => {
             color.removeEventListener('change', changeColor);
         }
-    }, [colorRef]);
+    }, [colorRef, selected]);
 
     function errorMessage(msg : string) {
         toaster.create({
