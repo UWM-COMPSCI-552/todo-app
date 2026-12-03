@@ -3,9 +3,10 @@
 import fs from "node:fs/promises";
 import { nanoid } from "nanoid";
 import { drawingFromJSON } from "@/src/Drawing";
-import '@/src/Rectangle';
+import { loadFactories } from '@/src/loadFactories';
 
 export async function POST(r: Request) {
+  loadFactories();
   try {
     const rawDrawing = await r.json();
     const drawing = drawingFromJSON(rawDrawing);

@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import { drawingFromJSON } from '@/src/Drawing';
 import { nanoid, urlAlphabet } from 'nanoid';
+import { loadFactories } from '@/src/loadFactories';
 
 function isNanoid(s : string) : boolean {
     const l = nanoid().length;
@@ -16,6 +17,7 @@ function isNanoid(s : string) : boolean {
 }
 
 export async function GET(r:Request, props : { params: Promise<{id:string}>}) {
+    loadFactories();
     const { id } = (await props.params);
     let status = 200;
     let message = "OK";
@@ -42,6 +44,7 @@ export async function GET(r:Request, props : { params: Promise<{id:string}>}) {
 }
 
 export async function PUT(r:Request, props : { params: Promise<{id:string}>}) {
+    loadFactories();
     const { id } = (await props.params);
     console.log(`PUT happened with ${id}`);
     const rawDrawing = await r.json();

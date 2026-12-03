@@ -344,6 +344,7 @@ export default function Main() {
                 const d = drawingFromJSON(result);
                 setDrawing(d);
                 setID(openID);
+                setDirty(dirty+1);
             } else {
                 const mesg = await r.text();
                 errorMessage("Problem:" + mesg);
