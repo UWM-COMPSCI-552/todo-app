@@ -1,3 +1,5 @@
+import 'server-only';
+
 import http from 'http';
 import { Server, Socket } from 'socket.io';
 import { ClientToServerEvents, PORT, ServerToClientEvents } from '../connection';
@@ -22,22 +24,45 @@ export type ServerSocket = Server<ClientToServerEvents,ServerToClientEvents>;
 export type ClientSocket = Socket<ClientToServerEvents,ServerToClientEvents>;
 
 export interface DrawingServerInfo {
-    drawing: Drawing; // ? DO we need this?
-    // what else?
+    //drawing: Drawing; // ? DO we need this?
+    history : Change[];
 }
 
 export class DrawServer {
     private readonly server : ServerSocket;
-    private readonly games : Map<string,DrawingServerInfo> = new Map();
+    private readonly drawings : Map<string,DrawingServerInfo> = new Map();
 
     constructor (webserver : http.Server, port: number) {
-        const server = new Server(webserver, {cors:{
+        const server :ServerSocket = new Server(webserver, {cors:{
             origin: "*",
             credentials: false
         }});
         this.server = server;
-        // QUIZ
-        server.listen(PORT);
+        server.of(/^\/[^\/]+\/$/).on("connection", (client) => {
+            let info = this.drawings.get(client.nsp.name);
+            if (info === undefined) {
+                // assume the nsp.name is good and must be a new drawing
+                info = { history: [] }
+                this.drawings.set(client.nsp.name, info);
+            }
+            client.on("disconnect", () => {
+                // nothing?
+            });
+            client.on("propose", (change, version) => {
+                if (version === info.history.length) {
+                    client.emit("accept", version);
+                } else {
+                    client.emit("reject", version);
+                    return;
+                }
+                info.history.push(change);
+                client.broadcast.emit("update", change, version);
+            });
+            for (const [i,ch] of info.history.entries()) {
+                client.emit("update", ch, i);
+            }
+        });
+        server.listen(port);
     }
 
     async shutdown() {
