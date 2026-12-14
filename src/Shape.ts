@@ -17,6 +17,7 @@ export interface Shape {
     setStroke : (color:string) => void;
     overlaps : (r:Rect) => boolean;
     fromJSON : (props:object) => void;
+    toJSON : () => object;
 }
 
 export abstract class ShapeFactory {
@@ -45,6 +46,7 @@ export abstract class ShapeFactory {
         }
         throw new Error(`bad JSON: ${JSON.stringify(json)}`);
     }
+
 }
 
 export
@@ -54,6 +56,7 @@ abstract class AbstractShape implements Shape {
     abstract move(delta:Delta) : void;
     abstract overlaps(r:Rect) : boolean;
     abstract fromJSON(props:object) : void;
+    abstract toJSON() : object;
 }
 
 export class Group extends AbstractShape {
@@ -89,8 +92,8 @@ export class Group extends AbstractShape {
         return false;
     }
 
-    toJSON() : object {
-        return {class: "Group", shapes: [...this.shapes]};
+    override toJSON() : object {
+        return {class: "Group", shapes: this.shapes.map((sh) => sh.toJSON())};
     }
 
     override fromJSON(props:object) {
@@ -105,3 +108,31 @@ ShapeFactory.register({
     className : "Group",
     create : () => new Group()
 })
+
+export function deepEqual(sh1 : Shape, sh2 : Shape) : boolean {
+    if (sh1 === sh2) return true;
+    function equal(a : unknown, b : unknown) : boolean {
+        if (a === b) return true;
+        if ( typeof a !== 'object' || a === null ||
+             typeof b !== 'object' || b === null ) {
+            return false;
+        }
+
+        if (Array.isArray(a) !== Array.isArray(b)) return false;
+
+        const keysA = Object.keys(a);
+        const keysB = Object.keys(b);
+
+        if (keysA.length !== keysB.length) return false;
+
+        const ap = a as { [key:string] : unknown };
+        const bp = b as { [key:string] : unknown };
+        for (const key of keysA) {
+            if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+            if (!equal(ap[key], bp[key])) return false;
+        }
+
+        return true;
+    }
+    return equal(sh1.toJSON(), sh2.toJSON());
+}

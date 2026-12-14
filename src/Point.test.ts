@@ -1,4 +1,4 @@
-import { Point } from './Point.js';
+import { Point } from './Point';
 
 describe('Point tests', () => {
     test('constructor empty', () => {

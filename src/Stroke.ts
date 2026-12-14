@@ -127,7 +127,7 @@ export class Stroke implements Shape {
     }
 
     toJSON() : object {
-        return { class:"Stroke", "color": this.color, "points": this.pointsArray };
+        return { class:"Stroke", "color": this.color, "points": this.pointsArray.map((p) => p.toJSON()) };
     }
 
     fromJSON(props : object) {

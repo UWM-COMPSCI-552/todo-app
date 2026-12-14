@@ -10,7 +10,7 @@ function chakraRender(x : React.JSX.Element) {
 describe('trivial tests', () => {
     test("Deploy Now is in the document", () => {
         const renderData = chakraRender(<Page />);
-        const linkElement = screen.getByText(/Deploy Now/i);
+        const linkElement = screen.getByText(/TODO list/i);
         expect(linkElement).toBeInTheDocument();
         renderData.unmount();
     });
