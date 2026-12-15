@@ -1,5 +1,8 @@
 "use client";
 
+import { nanoid } from 'nanoid';
+import { io } from 'socket.io-client';
+
 import { Shape } from '@/src/Shape';
 import { Stroke } from '@/src/Stroke';
 import { Point } from '@/src/Point';
@@ -11,11 +14,13 @@ import { Button, CloseButton, Dialog, Field, HStack, Input, NativeSelect, Portal
 import { Provider } from '@/components/ui/provider';
 import { Toaster, toaster } from '@/src/components/ui/toaster';
 import { drawingFromJSON } from '@/src/Drawing';
+import { AbstractChange, AddShape, Change, newAddShape, newShape, NoChange } from '@/src/Change';
+import { ClientSocket, PORT } from '@/src/connection';
 
 export interface Tool {
     down(p : Point) : void;
     drag(p : Point) : void;
-    up(p : Point) : void
+    up(p : Point) : Change;
 }
 
 type Drawing = Array<Shape>;
@@ -56,12 +61,12 @@ class StrokeTool implements Tool {
         this.ctx.moveTo(p.getX(), p.getY());
     }
 
-    up(p : Point) {
+    up(p : Point) : Change {
         // this.ctx.closePath();
         this.ctx.lineTo(p.getX(), p.getY());
         this.ctx.stroke();
         this.setSelected([this.str]);
-        this.setDrawing((drawing)=>[...drawing, this.str]);
+        return new AddShape(this.str);
     }
 }
 
@@ -95,7 +100,7 @@ class RectangleTool implements Tool {
 
     up(p : Point) {
         this.setSelected([this.str]);
-        this.setDrawing((drawing) => [...drawing,this.str]);
+        return new AddShape(this.str);
     }
 }
 
@@ -127,7 +132,7 @@ class SelectTool implements Tool {
         this.ctx.setLineDash([]);
     }
 
-    up(p: Point): void {
+    up(p: Point): Change {
         const x = this.initial.getX();
         const y = this.initial.getY();
         // TODO: select shapes
@@ -136,6 +141,7 @@ class SelectTool implements Tool {
         const height = (Math.abs(y - p.getY()));
         const rect = {center:{x:center.getX(), y:center.getY()}, width, height};
         this.setSelected(this.drawing.filter((sh) => sh.overlaps(rect)));
+        return new NoChange();
     }
 
 }
@@ -156,9 +162,39 @@ export default function Main() {
     const [height, setHeight] = useState(300);
     const [dirty, setDirty] = useState(0);
 
+    const [id, setID] = useState<string>('');
+    const [socket, setSocket] = useState<ClientSocket|null>(null);
+
 
     const [drawing, setDrawing] = useState<Shape[]>([]);
     const [selected, setSelected] = useState<Shape[]>([]);
+
+    useEffect(() => {
+        const hostname = window.location.hostname;
+        const protocol = window.location.protocol;
+        const did = id === '' ? nanoid() : id;
+        const socket = io(`${protocol}//${hostname}:${PORT}/${did}/`) as ClientSocket;
+        setSocket(socket);
+
+        socket.on('accept', (v) => {
+
+        });
+
+        socket.on('reject', (v) => {
+
+        })
+        socket.on('update', (change, version) => {
+            if (typeof change === "object") {
+                change = AbstractChange.fromJSON(change);
+            }
+            // need to change
+            setDrawing(change.perform(drawing));
+        });
+
+        return () => {
+            socket.close();
+        }
+    },[id]);
 
     const repaint = useMemo(() => () => {
         const canvas = canvasRef.current;
@@ -185,7 +221,7 @@ export default function Main() {
     const nullTool: Tool = {
         down(_: Point) { },
         drag(_: Point) { },
-        up(_: Point) { }
+        up(_: Point) { return new NoChange(); }
     };
 
     const [strokeTool, setStrokeTool] = useState(nullTool);
@@ -238,7 +274,9 @@ export default function Main() {
         function mouseUp(e: MouseEvent) {
             console.log("mouse up");
             const p = getScreenPoint(e);
-            tool.up(p);
+            const change = tool.up(p);
+            if (socket) socket.emit('propose', change, 0); // XXX: we need to keep track of the version
+            setDrawing(change.perform(drawing));
             setDirty(dirty+1);
         }
 
@@ -330,7 +368,6 @@ export default function Main() {
         });
     }
 
-    const [id, setID] = useState<string>('');
 
     const [open, setOpen] = useState(false);
     const [openID, setOpenID] = useState("");
