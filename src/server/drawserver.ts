@@ -5,7 +5,7 @@ import { Server, Socket } from 'socket.io';
 import { ClientToServerEvents, PORT, ServerToClientEvents } from '../connection';
 
 import { Drawing } from '../Drawing';
-import { Change } from '../Change';
+import { AbstractChange, Change } from '../Change';
 
 declare global {
   var __drawServer: DrawServer | undefined;
@@ -49,6 +49,9 @@ export class DrawServer {
                 // nothing?
             });
             client.on("propose", (change, version) => {
+                if (typeof change === "object") {
+                    change = AbstractChange.fromJSON(change);
+                }
                 if (version === info.history.length) {
                     client.emit("accept", version);
                 } else {
