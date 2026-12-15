@@ -31,6 +31,17 @@ export abstract class AbstractChange implements Change {
     }
 }
 
+export class NoChange extends AbstractChange {
+    override perform(d: Drawing): Drawing {
+        return d;
+    }
+
+    override undo(d: Drawing): Drawing {
+        return d;
+    }
+}
+AbstractChange.registerFactory('NoChange', () => new NoChange());
+
 export class DeleteShape extends AbstractChange {
     index : number;
     removed : Shape;
@@ -78,12 +89,36 @@ AbstractChange.registerFactory("UndoChange", (x:object) => {
 })
 
 export function newAddShape(index : number, shape : Shape) {
-    return new DeleteShape(index,shape);
+    return new UndoChange(new DeleteShape(index,shape));
 }
 
 export function newShape(drawing : Drawing, shape : Shape) {
     return newAddShape(drawing.length, shape);
 }
+
+export class AddShape extends AbstractChange {
+    readonly shape: Shape;
+    constructor (shape: Shape) {
+        super();
+        this.shape = shape;
+    }
+
+    override perform(d:Drawing) : Drawing {
+        return [...d, this.shape];
+    }
+
+    override undo(d: Drawing): Drawing {
+        const clone = [...d];
+        const last = clone.pop();
+        if (last === undefined || !deepEqual(last,this.shape)) throw new Error("bad undo of AddShape");
+        return clone;
+    }
+}
+AbstractChange.registerFactory('AddShape', (x:object) => {
+    if (!("shape" in x)) throw new Error("bad removed in DeleteShape");
+    const sh = ShapeFactory.fromJSON(x.shape);
+    return new AddShape(sh);
+});
 
 export class ReplaceShape implements Change {
     readonly index : number;
