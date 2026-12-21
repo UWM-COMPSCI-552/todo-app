@@ -92,7 +92,7 @@ export class Rectangle extends DefaultShape {
         const cx2 = r.center.x;
         const cy2 = r.center.y;
         return oneDOverlap(cx1-this.width/2,cx1+this.width/2,cx2-r.width/2,cx2+r.width/2) &&
-            oneDOverlap(cy1-this.height/2,cy1+r.height/2,cy2-r.height/2,cy2+r.height/2);
+            oneDOverlap(cy1-this.height/2,cy1+this.height/2,cy2-r.height/2,cy2+r.height/2);
     }
 
     override toJSON() {
